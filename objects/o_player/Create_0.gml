@@ -22,12 +22,14 @@ gun_slot_1 = noone; //gun in our hands
 gun_slot_2 = noone; //gun in our pocket
 gun_ground = noone; //the gun on the ground
 slot = 1; //which gun we are holding (gun_slot_1 or gun_slot_2)
-add_shield_point = true
-can_hit = true
+add_shield_point = true;
+can_hit = true;
 
-can_pickup = false
-state = "Air"
-in_water = false
+can_pickup = false;
+state = "Air";
+in_water = false;
+meeting_climb = false;
+on_ground = false;
 
 if gun_1 != noone{
 	with instance_create_layer(x,y,"Game_Objects", gun_1){ //create gun in our hands

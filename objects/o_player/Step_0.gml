@@ -21,31 +21,35 @@ if damage_ticker == 0{
 }
 
 in_water = place_meeting(x, y, o_water);
+meeting_climb = place_meeting(x, y, o_climb);
+on_ground = !place_free(x, y + 2);
 
-if place_free(x, y + 2){
-	state = "Air"
-}
-else{
-	state = "Ground"
+if state != "Climb"{
+	if on_ground{
+		state = "Ground"
+	}
+	else{
+		state = "Air"
+	}
 }
 
 //gravity stuff
 if state == "Air"{
-    if !in_water{
-        gravity = global.world_gravity; 
-    }
-    else{
-        gravity = global.world_gravity *  global.water_gravity_multiplier; 
-    }
+    gravity = global.world_gravity * power(global.water_movement_reduction, in_water); 
 }
-else if state == "Ground"{
+else if state == "Ground" or state == "Climb"{
     gravity = 0;
 }
 
-//control the falling
-if vspeed > 12{
-    vspeed = 12;
+if state == "Climb" and not meeting_climb{
+	state = "Ground";
 }
+
+//control the falling
+if vspeed > 12 * power(global.water_movement_reduction, in_water){
+    vspeed = 12 * power(global.water_movement_reduction, in_water);
+}
+
 if !in_water{
     if hspeed > 0{
         hspeed -= 0.5
@@ -62,33 +66,62 @@ else{
         hspeed += 1.5
     }
 }
+
 if !place_meeting(x, y, o_gunP){
     gun_ground = noone;
 }
-if keyboard_check(ord("S")){
-    crouching = true;
-}
-else{
-    crouching = false;
-}
+
 if keyboard_check(ord("A")) or keyboard_check(ord("D")){
     walking = true;
 }
-else {
+else{
     walking = false;
 }
-if keyboard_check_pressed(ord("S")){
-    y += 8;
-    with gun_slot_1{
-        y += 8;
-    }
+
+if meeting_climb{
+	if keyboard_check_pressed(ord("W")) or (keyboard_check_pressed(ord("S")) and !on_ground){
+		state = "Climb";
+	}
+	if state == "Climb"{
+		if keyboard_check(ord("S")){
+			vspeed = 2;
+			if on_ground{
+				y += 8;
+				move_contact_solid(270,8);
+				state = "Ground";
+			}
+		}
+		else if keyboard_check(ord("W")){
+			vspeed = -2;
+		}
+		else{
+			vspeed = 0;
+		}
+	}
 }
-else if keyboard_check_released(ord("S")){
-    y -= 8;
-    with gun_slot_1{
-        y -= 8;
-    }
+
+if state == "Ground"{
+	if keyboard_check(ord("S")){
+	    crouching = true;
+	}
+	else{
+	    crouching = false;
+	}
+	
+	if keyboard_check_pressed(ord("S")){
+	    y += 8;
+	    with gun_slot_1{
+	        y += 8;
+	    }
+	}
+	else if keyboard_check_released(ord("S")){
+	    y -= 8;
+	    with gun_slot_1{
+	        y -= 8;
+	    }
+	}
 }
+
 if y <= room_height + 42{
     o_player_control.alarm[0] = 20;
 }
@@ -111,14 +144,28 @@ if state == "Ground"{
         image_speed = 0;
     }
 }
-else{
+else if state == "Climb"{
+    sprite_index = s_player_stand;
+    mask_index = m_player;
+    image_speed = 0;
+}
+else if state == "Air"{
     sprite_index = s_player_jump;
     mask_index = m_player;
     image_speed = 0;
 }
 
+if state == "Climb"{
+	if keyboard_check(ord("A")){
+		x -= walk_speed / 2;
+	}
+	else if keyboard_check(ord("D")){
+		x += walk_speed / 2;
+	}
+}
+
 if crouching == false{
-	var movement = ceil(walk_speed * power(global.water_movement_reduction, in_water))
+	var movement = ceil(walk_speed * power(global.water_movement_reduction, in_water));
     if keyboard_check(ord("A")){
         if state == "Ground"{
             if place_free(x - movement, y + movement){ //45-degree slope down

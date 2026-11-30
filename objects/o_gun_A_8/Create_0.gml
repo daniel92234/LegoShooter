@@ -1,5 +1,5 @@
 event_inherited();
-ammo_max = 18;
+ammo_max = 16;
 ammo = ammo_max;
 gun_spr = s_arm_gun_A_8;
 ground_spr = s_gun_A_8;
